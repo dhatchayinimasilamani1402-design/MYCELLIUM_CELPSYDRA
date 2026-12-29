@@ -355,13 +355,14 @@ export class CollisionSystem {
       }
     }
 
-    // Bounce pads (fungal caps)
+    // Bounce pads (fungal spring caps) — forgiving top bound prevents high-speed tunneling
     for (const pad of world.bouncePads) {
       if (!rectsOverlap(body, pad)) continue;
-      if (body.vy >= 0 && prevBottom <= pad.y + pad.h * 0.72) {
+      if (body.vy >= 0 && prevBottom <= pad.y + pad.h + 4) {
         body.y = pad.y - body.h;
         body.vy = -pad.power;
         body.onGround = false;
+        body.ridingPlatformId = null;
         pad.compressed = 1.0;
         bouncedPad = pad;
         contacts.push({
