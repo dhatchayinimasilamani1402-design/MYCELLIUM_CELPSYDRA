@@ -1,7 +1,24 @@
-import { rectsOverlap, type Rect, type Vec2 } from '../core/math';
+import { rectIntersectsCircle, rectsOverlap, type Rect, type Vec2 } from '../core/math';
 import type { RigidBody, SurfaceType } from './physics';
 
-export type ColliderKind = 'solid' | 'oneWay' | 'moving' | 'bounce' | 'hazard';
+export type ColliderKind = 'solid' | 'oneWay' | 'moving' | 'bounce' | 'hazard' | 'wheel' | 'barrier';
+
+export interface WheelCollider {
+  id: string;
+  kind: 'wheel';
+  x: number;
+  y: number;
+  r: number;
+  speed: number;
+  angle: number;
+  damage: number;
+}
+
+export interface BarrierCollider extends Rect {
+  id: string;
+  kind: 'barrier';
+  surface: SurfaceType;
+}
 
 export interface SolidCollider extends Rect {
   id: string;
@@ -72,6 +89,8 @@ export interface CollisionWorld {
   movingPlatforms: MovingPlatformCollider[];
   bouncePads: BouncePadCollider[];
   hazards: HazardCollider[];
+  wheels?: WheelCollider[];
+  barriers?: BarrierCollider[];
 }
 
 export interface ResolveResult {
@@ -137,6 +156,20 @@ export class CollisionSystem {
 
     for (const s of world.solids) {
       allSolids.push({ ...s, oneWay: false });
+    }
+    if (world.barriers) {
+      for (const bar of world.barriers) {
+        allSolids.push({
+          id: bar.id,
+          x: bar.x,
+          y: bar.y,
+          w: bar.w,
+          h: bar.h,
+          kind: 'solid',
+          surface: bar.surface,
+          oneWay: false,
+        });
+      }
     }
     for (const m of world.movingPlatforms) {
       if (!m.oneWay) {
@@ -357,6 +390,57 @@ export class CollisionSystem {
           penetration: 0,
         });
         break;
+      }
+    }
+
+    // Rotating hazard wheels (accurate circle vs AABB)
+    if (world.wheels) {
+      for (const wheel of world.wheels) {
+        if (rectIntersectsCircle(hurtBox, { x: wheel.x, y: wheel.y, r: wheel.r })) {
+          hitHazard = {
+            id: wheel.id,
+            kind: 'hazard',
+            hazardKind: 'thorns',
+            damage: wheel.damage,
+            x: wheel.x - wheel.r,
+            y: wheel.y - wheel.r,
+            w: wheel.r * 2,
+            h: wheel.r * 2,
+          };
+          contacts.push({
+            bodyId,
+            colliderId: wheel.id,
+            colliderKind: 'wheel',
+            normal: { x: 0, y: -1 },
+            point: { x: wheel.x, y: wheel.y },
+            penetration: 0,
+          });
+          break;
+        }
+      }
+    }
+
+    // Anti-stuck minimum translation vector failsafe against static solids
+    for (const s of world.solids) {
+      if (!rectsOverlap(body, s)) continue;
+      const pushLeft = body.x + body.w - s.x;
+      const pushRight = s.x + s.w - body.x;
+      const pushUp = body.y + body.h - s.y;
+      const pushDown = s.y + s.h - body.y;
+      const minPush = Math.min(pushLeft, pushRight, pushUp, pushDown);
+      if (minPush === pushUp) {
+        body.y = s.y - body.h;
+        body.vy = Math.min(body.vy, 0);
+        body.onGround = true;
+      } else if (minPush === pushDown) {
+        body.y = s.y + s.h;
+        body.vy = Math.max(body.vy, 0);
+      } else if (minPush === pushLeft) {
+        body.x = s.x - body.w;
+        body.vx = Math.min(body.vx, 0);
+      } else {
+        body.x = s.x + s.w;
+        body.vx = Math.max(body.vx, 0);
       }
     }
 
