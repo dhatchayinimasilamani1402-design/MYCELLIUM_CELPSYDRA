@@ -839,13 +839,21 @@ export class RendererSystem {
       ctx.closePath();
       ctx.fill();
 
-      // Surface sheen
-      ctx.fillStyle = 'rgba(255, 228, 230, 0.45)';
+      // Surface sheen & rising dormant spore hazard mist bubbles
+      ctx.fillStyle = 'rgba(255, 228, 230, 0.55)';
       for (let x = h.x + 18; x < h.x + h.w - 18; x += 48) {
         const bubble = Math.sin(time * 2.8 + x * 0.08) * 3;
         ctx.beginPath();
         ctx.arc(x, h.y + 6 + bubble, 2.5, 0, Math.PI * 2);
         ctx.fill();
+
+        const rise = (time * 28 + x * 0.7) % 34;
+        const mistAlpha = Math.max(0, 0.45 * (1 - rise / 34));
+        ctx.fillStyle = `rgba(251, 113, 133, ${mistAlpha.toFixed(2)})`;
+        ctx.beginPath();
+        ctx.arc(x + Math.sin(time * 2 + x) * 4, h.y - rise, 2.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = 'rgba(255, 228, 230, 0.55)';
       }
     } else {
       // Bioluminescent thorny crystal spikes
