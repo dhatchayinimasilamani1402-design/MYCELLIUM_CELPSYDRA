@@ -262,6 +262,7 @@ export function buildLevelInstance(def: LevelDefinition): LevelInstance {
     h: b.h,
     surface: b.surface ?? 'brass',
     color: b.color,
+    phase: 'red',
     open: false,
     togglePeriod: b.togglePeriod ?? 0,
     timer: b.initialOffset ?? 0,
@@ -355,12 +356,25 @@ export function updateLevelDynamics(level: LevelInstance, dt: number): void {
     }
   }
 
-  // Cycle timed functional barriers
+  // Cycle timed functional barriers: RED (block) -> AMBER (transition) -> CYAN (open)
   if (level.world.barriers) {
     for (const bar of level.world.barriers) {
       if (bar.togglePeriod <= 0) continue;
-      bar.timer = (bar.timer + dt) % (bar.togglePeriod * 2);
-      bar.open = bar.timer >= bar.togglePeriod;
+      const redDur = bar.togglePeriod;
+      const amberDur = Math.max(0.75, bar.togglePeriod * 0.35);
+      const cyanDur = bar.togglePeriod;
+      const cycle = redDur + amberDur + cyanDur;
+      bar.timer = (bar.timer + dt) % cycle;
+      if (bar.timer < redDur) {
+        bar.phase = 'red';
+        bar.open = false;
+      } else if (bar.timer < redDur + amberDur) {
+        bar.phase = 'amber';
+        bar.open = false;
+      } else {
+        bar.phase = 'cyan';
+        bar.open = true;
+      }
     }
   }
 }

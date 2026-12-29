@@ -14,11 +14,14 @@ export interface WheelCollider {
   damage: number;
 }
 
+export type BarrierPhase = 'red' | 'amber' | 'cyan';
+
 export interface BarrierCollider extends Rect {
   id: string;
   kind: 'barrier';
   surface: SurfaceType;
   color?: string;
+  phase: BarrierPhase;
   open: boolean;
   togglePeriod: number;
   timer: number;

@@ -132,27 +132,51 @@ export class RendererSystem {
       }
     }
 
-    // Colour barriers (timed functional energy gates: red, amber, cyan)
+    // Colour barriers (continuously cycling RED -> AMBER -> CYAN gates)
     if (level.world.barriers) {
       for (const bar of level.world.barriers) {
-        const baseColor = bar.color ?? '#fbbf24';
-        const pulse = 0.55 + Math.sin(time * 3.5 + bar.x * 0.05) * 0.2;
+        const phaseColor =
+          bar.phase === 'red'
+            ? '#fb7185'
+            : bar.phase === 'amber'
+              ? '#fbbf24'
+              : '#38bdf8';
+        const phaseRgb =
+          bar.phase === 'red'
+            ? '251, 113, 133'
+            : bar.phase === 'amber'
+              ? '251, 191, 36'
+              : '56, 189, 248';
+        const pulse =
+          bar.phase === 'amber'
+            ? 0.65 + Math.sin(time * 12) * 0.3
+            : 0.55 + Math.sin(time * 3.5 + bar.x * 0.05) * 0.2;
+
         ctx.save();
+        // Soft glowing aura around the gate
+        const gx = bar.x + bar.w * 0.5;
+        const gy = bar.y + bar.h * 0.5;
+        const aura = ctx.createRadialGradient(gx, gy, 4, gx, gy, bar.h * 0.72);
+        aura.addColorStop(0, `rgba(${phaseRgb}, ${(bar.open ? 0.18 : 0.34).toFixed(2)})`);
+        aura.addColorStop(1, `rgba(${phaseRgb}, 0)`);
+        ctx.fillStyle = aura;
+        ctx.fillRect(bar.x - 36, bar.y - 20, bar.w + 72, bar.h + 40);
+
         if (bar.open) {
-          ctx.globalAlpha = 0.22;
-          ctx.strokeStyle = baseColor;
+          ctx.fillStyle = `rgba(${phaseRgb}, 0.14)`;
+          ctx.fillRect(bar.x, bar.y, bar.w, bar.h);
+          ctx.strokeStyle = phaseColor;
           ctx.setLineDash([5, 5]);
         } else {
-          ctx.globalAlpha = 0.45 + pulse * 0.35;
-          ctx.fillStyle = baseColor;
+          ctx.fillStyle = `rgba(${phaseRgb}, ${(0.42 + pulse * 0.35).toFixed(2)})`;
           ctx.fillRect(bar.x, bar.y, bar.w, bar.h);
-          ctx.globalAlpha = 1;
-          ctx.strokeStyle = baseColor;
+          ctx.strokeStyle = phaseColor;
         }
         ctx.lineWidth = 2;
         ctx.strokeRect(bar.x, bar.y, bar.w, bar.h);
         ctx.setLineDash([]);
-        ctx.globalAlpha = 1;
+
+        // Bronze top/bottom emitter caps
         ctx.fillStyle = '#c99755';
         ctx.fillRect(bar.x - 3, bar.y, bar.w + 6, 8);
         ctx.fillRect(bar.x - 3, bar.y + bar.h - 8, bar.w + 6, 8);
