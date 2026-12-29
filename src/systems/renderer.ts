@@ -1019,20 +1019,37 @@ export class RendererSystem {
     ctx: CanvasRenderingContext2D,
     v: { x: number; y: number; w?: number; h?: number },
     time: number,
-    fillRatio = 0.5,
+    fillRatio = 0,
   ): void {
     const w = v.w ?? 64;
     const h = v.h ?? 78;
     const cx = v.x + w * 0.5;
     const baseY = v.y + h;
-    const clampedFill = Math.max(0.18, Math.min(1, 0.18 + fillRatio * 0.82));
+    const clampedFill = Math.max(0, Math.min(1, fillRatio));
     const bowlTop = v.y + 14;
     const bowlBottom = baseY - 12;
     const waterTopY = bowlBottom - (bowlBottom - bowlTop) * clampedFill;
 
     ctx.save();
+    // Overhead bronze water drip siphon pipe
+    const siphonTop = v.y - 95;
+    ctx.fillStyle = '#593b1d';
+    ctx.fillRect(cx - 8, siphonTop, 16, 72);
+    ctx.fillStyle = '#c99755';
+    ctx.fillRect(cx - 12, siphonTop + 66, 24, 8);
+
+    // Animated falling water drop from siphon nozzle into vessel
+    const dropPhase = (time * 1.45) % 1;
+    const dropStart = siphonTop + 74;
+    const dropEnd = Math.max(dropStart + 8, waterTopY);
+    const dropY = dropStart + dropPhase * (dropEnd - dropStart);
+    ctx.fillStyle = '#7dd3fc';
+    ctx.beginPath();
+    ctx.ellipse(cx, dropY, 3, 5.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+
     const aura = ctx.createRadialGradient(cx, v.y + h * 0.45, 6, cx, v.y + h * 0.45, 68);
-    aura.addColorStop(0, 'rgba(56, 189, 248, 0.36)');
+    aura.addColorStop(0, `rgba(56, 189, 248, ${(0.18 + clampedFill * 0.32).toFixed(2)})`);
     aura.addColorStop(1, 'rgba(56, 189, 248, 0)');
     ctx.fillStyle = aura;
     ctx.beginPath();
@@ -1053,26 +1070,34 @@ export class RendererSystem {
     ctx.quadraticCurveTo(cx + w * 0.52, v.y + h * 0.65, cx + w * 0.42, v.y + 12);
     ctx.closePath();
 
-    ctx.save();
-    ctx.clip();
-    const waterGrad = ctx.createLinearGradient(cx, waterTopY, cx, bowlBottom);
-    waterGrad.addColorStop(0, 'rgba(186, 230, 253, 0.72)');
-    waterGrad.addColorStop(0.45, 'rgba(56, 189, 248, 0.75)');
-    waterGrad.addColorStop(1, 'rgba(2, 132, 199, 0.88)');
-    ctx.fillStyle = waterGrad;
-    ctx.fillRect(v.x - 10, waterTopY, w + 20, bowlBottom - waterTopY + 4);
+    if (clampedFill > 0.01) {
+      ctx.save();
+      ctx.clip();
+      const waterGrad = ctx.createLinearGradient(cx, waterTopY, cx, bowlBottom);
+      waterGrad.addColorStop(0, 'rgba(186, 230, 253, 0.78)');
+      waterGrad.addColorStop(0.45, 'rgba(56, 189, 248, 0.78)');
+      waterGrad.addColorStop(1, 'rgba(2, 132, 199, 0.92)');
+      ctx.fillStyle = waterGrad;
+      ctx.fillRect(v.x - 10, waterTopY, w + 20, bowlBottom - waterTopY + 4);
 
-    // Rippling water surface glint
-    const ripple = Math.sin(time * 3.2) * 2.5;
-    ctx.strokeStyle = '#e0f2fe';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(cx - w * 0.46, waterTopY + ripple);
-    ctx.quadraticCurveTo(cx, waterTopY - ripple, cx + w * 0.46, waterTopY + ripple);
-    ctx.stroke();
-    ctx.restore();
+      // Rippling water surface glint
+      const ripple = Math.sin(time * 3.2) * 2.5;
+      ctx.strokeStyle = '#e0f2fe';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(cx - w * 0.46, waterTopY + ripple);
+      ctx.quadraticCurveTo(cx, waterTopY - ripple, cx + w * 0.46, waterTopY + ripple);
+      ctx.stroke();
+      ctx.restore();
+    }
 
     ctx.stroke();
+
+    // Crisp 0-100% fill readout beneath vessel rim
+    ctx.font = '700 10px ui-monospace, SFMono-Regular, Menlo, monospace';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#bae6fd';
+    ctx.fillText(`${Math.round(clampedFill * 100)}%`, cx, baseY + 12);
     ctx.restore();
   }
 

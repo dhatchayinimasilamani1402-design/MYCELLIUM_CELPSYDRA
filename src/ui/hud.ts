@@ -95,10 +95,10 @@ export class HudOverlay {
         this.hudRefs.spores.textContent = `${snap.level.collectedCount} / ${snap.level.totalSpores}`;
       }
       if (this.hudRefs.fill) {
-        const pct = Math.max(
-          8,
-          Math.min(100, (1 - (snap.runTime % snap.level.def.targetTime) / snap.level.def.targetTime) * 100),
-        );
+        const pct =
+          snap.level.totalSpores > 0
+            ? (snap.level.collectedCount / snap.level.totalSpores) * 100
+            : 100;
         this.hudRefs.fill.style.height = `${pct.toFixed(1)}%`;
       }
     }
