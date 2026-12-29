@@ -29,7 +29,7 @@ export const level2: LevelDefinition = {
   waterVessel: { x: 225, y: 962, w: 66, h: 78 },
   solids: [
     { id: 'l2-floor-start', x: 0, y: 1040, w: 720, h: 140, surface: 'stone' },
-    { id: 'l2-ledge-east', x: 690, y: 890, w: 280, h: 290, surface: 'moss' },
+    { id: 'l2-ledge-east', x: 690, y: 920, w: 280, h: 260, surface: 'moss' },
     { id: 'l2-chimney-base', x: 970, y: 1070, w: 300, h: 110, surface: 'stone' },
     { id: 'l2-chimney-left', x: 960, y: 540, w: 48, h: 350, surface: 'stone' },
     { id: 'l2-chimney-right', x: 1180, y: 490, w: 48, h: 590, surface: 'brass' },
@@ -100,7 +100,7 @@ export const level2: LevelDefinition = {
   ],
   collectibles: [
     { id: 'l2-s1', x: 410, y: 906 },
-    { id: 'l2-s2', x: 775, y: 830 },
+    { id: 'l2-s2', x: 775, y: 860 },
     { id: 'l2-s3', x: 1094, y: 635 },
     { id: 'l2-s4', x: 240, y: 312 },
     { id: 'l2-s5', x: 870, y: 290 },
