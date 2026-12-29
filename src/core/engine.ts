@@ -38,6 +38,8 @@ export class GameEngine {
   private runTime = 0;
   private hitstopTimer = 0;
   private debug = false;
+  private mouseX = 0;
+  private mouseY = 0;
 
   constructor(canvas: HTMLCanvasElement, uiRoot: HTMLElement) {
     this.renderer = new RendererSystem(canvas);
@@ -90,6 +92,15 @@ export class GameEngine {
         this.audio.toggleMute();
         this.syncHud();
       },
+      onSetVolume: (v) => {
+        this.audio.setVolume(v);
+      },
+      onTestSound: () => {
+        this.audio.playTestChime();
+      },
+      onUiClick: () => {
+        this.audio.playUiClick();
+      },
     });
 
     this.loop = new FixedTimestepLoop(
@@ -109,6 +120,7 @@ export class GameEngine {
     this.input.attach();
     window.addEventListener('resize', this.handleResize);
     window.addEventListener('pointerdown', this.handleFirstGesture, { once: true });
+    window.addEventListener('pointermove', this.handlePointerMove);
     this.loop.start();
   }
 
@@ -117,8 +129,14 @@ export class GameEngine {
     this.input.detach();
     window.removeEventListener('resize', this.handleResize);
     window.removeEventListener('pointerdown', this.handleFirstGesture);
+    window.removeEventListener('pointermove', this.handlePointerMove);
     this.events.clear();
   }
+
+  private handlePointerMove = (e: PointerEvent): void => {
+    this.mouseX = (e.clientX / Math.max(1, window.innerWidth)) * 2 - 1;
+    this.mouseY = (e.clientY / Math.max(1, window.innerHeight)) * 2 - 1;
+  };
 
   private handleFirstGesture = (): void => {
     this.audio.unlock();
@@ -263,7 +281,9 @@ export class GameEngine {
       this.syncHud();
     }
     if (this.input.consumeAction('Escape') || this.input.consumeAction('KeyP')) {
-      if (this.fsm.state === 'PLAYING') {
+      if (this.fsm.state === 'TITLE' && this.hud.activeMenuPanel !== 'home') {
+        this.hud.setMenuPanel('home');
+      } else if (this.fsm.state === 'PLAYING') {
         this.fsm.transition('PAUSED');
       } else if (this.fsm.state === 'PAUSED') {
         this.fsm.transition('PLAYING');
@@ -397,6 +417,8 @@ export class GameEngine {
       debug: this.debug,
       gameState: this.fsm.state,
       metrics: this.loop.metrics,
+      mouseX: this.mouseX,
+      mouseY: this.mouseY,
     });
 
     if (this.fsm.state === 'PLAYING') {
@@ -415,6 +437,7 @@ export class GameEngine {
       playerCount: this.players.count,
       debug: this.debug,
       muted: this.audio.muted,
+      volume: this.audio.volume,
       runTime: this.runTime,
       totalDeaths,
     });

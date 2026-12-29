@@ -5,6 +5,21 @@
 export class SoundSystem {
   private ctx: AudioContext | null = null;
   muted = false;
+  volume = 0.75;
+
+  constructor() {
+    try {
+      const savedMuted = localStorage.getItem('mc_muted');
+      const savedVol = localStorage.getItem('mc_volume');
+      if (savedMuted !== null) this.muted = savedMuted === 'true';
+      if (savedVol !== null) {
+        const parsed = parseFloat(savedVol);
+        if (!Number.isNaN(parsed)) this.volume = Math.max(0, Math.min(1, parsed));
+      }
+    } catch {
+      // Ignore storage access errors
+    }
+  }
 
   unlock(): void {
     if (this.muted) return;
@@ -23,7 +38,52 @@ export class SoundSystem {
 
   toggleMute(): boolean {
     this.muted = !this.muted;
+    try {
+      localStorage.setItem('mc_muted', String(this.muted));
+    } catch {
+      // Ignore storage access errors
+    }
+    if (!this.muted) this.unlock();
     return this.muted;
+  }
+
+  setVolume(value: number): void {
+    this.volume = Math.max(0, Math.min(1, value));
+    try {
+      localStorage.setItem('mc_volume', String(this.volume));
+    } catch {
+      // Ignore storage access errors
+    }
+    if (this.volume > 0 && !this.muted) {
+      this.unlock();
+    }
+  }
+
+  playUiClick(): void {
+    this.unlock();
+    this.tone({
+      type: 'sine',
+      freqStart: 520,
+      freqEnd: 740,
+      duration: 0.06,
+      gain: 0.045,
+    });
+  }
+
+  playTestChime(): void {
+    this.unlock();
+    const notes = [392, 493.88, 587.33, 783.99];
+    notes.forEach((n, idx) => {
+      setTimeout(() => {
+        this.tone({
+          type: 'triangle',
+          freqStart: n,
+          freqEnd: n * 1.01,
+          duration: 0.22,
+          gain: 0.055,
+        });
+      }, idx * 65);
+    });
   }
 
   playJump(wall = false): void {
@@ -133,7 +193,7 @@ export class SoundSystem {
     duration: number;
     gain: number;
   }): void {
-    if (this.muted || !this.ctx || this.ctx.state !== 'running') return;
+    if (this.muted || this.volume <= 0 || !this.ctx || this.ctx.state !== 'running') return;
     const now = this.ctx.currentTime;
     const osc = this.ctx.createOscillator();
     const g = this.ctx.createGain();
@@ -141,8 +201,9 @@ export class SoundSystem {
     osc.frequency.setValueAtTime(opts.freqStart, now);
     osc.frequency.exponentialRampToValueAtTime(Math.max(20, opts.freqEnd), now + opts.duration);
 
+    const scaledGain = opts.gain * this.volume;
     g.gain.setValueAtTime(0.0001, now);
-    g.gain.linearRampToValueAtTime(opts.gain, now + 0.012);
+    g.gain.linearRampToValueAtTime(scaledGain, now + 0.012);
     g.gain.exponentialRampToValueAtTime(0.0001, now + opts.duration);
 
     osc.connect(g);

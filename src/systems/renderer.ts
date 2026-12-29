@@ -18,6 +18,7 @@ import type {
 import type { ParticleSystem } from './particles';
 import { getInterpolatedPos } from './physics';
 import type { PlayerEntity } from './player';
+import { MenuBackdrop } from '../ui/menuBackdrop';
 
 export interface RenderContextData {
   level: LevelInstance;
@@ -30,11 +31,14 @@ export interface RenderContextData {
   debug: boolean;
   gameState: GameStateId;
   metrics: LoopMetrics;
+  mouseX: number;
+  mouseY: number;
 }
 
 export class RendererSystem {
   private canvas: HTMLCanvasElement;
   private ctx: CanvasRenderingContext2D;
+  private menuBackdrop = new MenuBackdrop();
   private dpr = 1;
   private width = 1280;
   private height = 720;
@@ -63,6 +67,14 @@ export class RendererSystem {
 
     ctx.save();
     ctx.scale(this.dpr, this.dpr);
+
+    // Dedicated underground fungal + bronze clockwork backdrop on Title Screen
+    if (data.gameState === 'TITLE') {
+      this.menuBackdrop.render(ctx, this.width, this.height, time, data.mouseX, data.mouseY);
+      this.drawVignette(ctx);
+      ctx.restore();
+      return;
+    }
 
     // 1. Subterranean background gradient & parallax silhouettes
     this.drawBackdrop(ctx, level, camera, time);
