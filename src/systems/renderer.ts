@@ -132,9 +132,11 @@ export class RendererSystem {
       }
     }
 
-    // Water vessel landmark
+    // Water vessel landmark — fills up as yellow shards are collected
     if (level.def.waterVessel) {
-      this.drawWaterVessel(ctx, level.def.waterVessel, time);
+      const fillRatio =
+        level.totalSpores > 0 ? level.collectedCount / level.totalSpores : 1;
+      this.drawWaterVessel(ctx, level.def.waterVessel, time, fillRatio);
     }
 
     // Checkpoints (clepsydra shrines)
@@ -933,6 +935,13 @@ export class RendererSystem {
     ctx.strokeRect(-10, -10, 20, 20);
     ctx.restore();
 
+    // Gate lock / progress label above the exit gate
+    ctx.font = '700 10px ui-monospace, SFMono-Regular, Menlo, monospace';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = gateHex;
+    const gateText = ratio >= 1 ? 'OPEN' : `${collected}/${total}`;
+    ctx.fillText(gateText, cx, exit.y - 10);
+
     ctx.restore();
   }
 
@@ -958,11 +967,16 @@ export class RendererSystem {
     ctx: CanvasRenderingContext2D,
     v: { x: number; y: number; w?: number; h?: number },
     time: number,
+    fillRatio = 0.5,
   ): void {
     const w = v.w ?? 64;
     const h = v.h ?? 78;
     const cx = v.x + w * 0.5;
     const baseY = v.y + h;
+    const clampedFill = Math.max(0.18, Math.min(1, 0.18 + fillRatio * 0.82));
+    const bowlTop = v.y + 14;
+    const bowlBottom = baseY - 12;
+    const waterTopY = bowlBottom - (bowlBottom - bowlTop) * clampedFill;
 
     ctx.save();
     const aura = ctx.createRadialGradient(cx, v.y + h * 0.45, 6, cx, v.y + h * 0.45, 68);
@@ -979,31 +993,34 @@ export class RendererSystem {
     ctx.strokeStyle = '#c99755';
     ctx.lineWidth = 2;
 
-    // Glass vessel bowl
+    // Glass vessel bowl clip
     ctx.beginPath();
     ctx.moveTo(cx - w * 0.42, v.y + 12);
-    ctx.quadraticCurveTo(cx - w * 0.52, v.y + h * 0.65, cx - w * 0.28, baseY - 12);
-    ctx.lineTo(cx + w * 0.28, baseY - 12);
+    ctx.quadraticCurveTo(cx - w * 0.52, v.y + h * 0.65, cx - w * 0.28, bowlBottom);
+    ctx.lineTo(cx + w * 0.28, bowlBottom);
     ctx.quadraticCurveTo(cx + w * 0.52, v.y + h * 0.65, cx + w * 0.42, v.y + 12);
     ctx.closePath();
 
-    const waterGrad = ctx.createLinearGradient(cx, v.y + 16, cx, baseY - 12);
-    waterGrad.addColorStop(0, 'rgba(186, 230, 253, 0.55)');
-    waterGrad.addColorStop(0.4, 'rgba(56, 189, 248, 0.62)');
-    waterGrad.addColorStop(1, 'rgba(2, 132, 199, 0.78)');
+    ctx.save();
+    ctx.clip();
+    const waterGrad = ctx.createLinearGradient(cx, waterTopY, cx, bowlBottom);
+    waterGrad.addColorStop(0, 'rgba(186, 230, 253, 0.72)');
+    waterGrad.addColorStop(0.45, 'rgba(56, 189, 248, 0.75)');
+    waterGrad.addColorStop(1, 'rgba(2, 132, 199, 0.88)');
     ctx.fillStyle = waterGrad;
-    ctx.fill();
-    ctx.stroke();
+    ctx.fillRect(v.x - 10, waterTopY, w + 20, bowlBottom - waterTopY + 4);
 
     // Rippling water surface glint
     const ripple = Math.sin(time * 3.2) * 2.5;
     ctx.strokeStyle = '#e0f2fe';
     ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.moveTo(cx - w * 0.34, v.y + 20 + ripple);
-    ctx.quadraticCurveTo(cx, v.y + 16 - ripple, cx + w * 0.34, v.y + 20 + ripple);
+    ctx.moveTo(cx - w * 0.46, waterTopY + ripple);
+    ctx.quadraticCurveTo(cx, waterTopY - ripple, cx + w * 0.46, waterTopY + ripple);
     ctx.stroke();
+    ctx.restore();
 
+    ctx.stroke();
     ctx.restore();
   }
 

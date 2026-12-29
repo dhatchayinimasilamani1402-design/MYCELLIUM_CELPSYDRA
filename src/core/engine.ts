@@ -396,8 +396,11 @@ export class GameEngine {
         }
       }
 
-      // Exit sanctuary vessel
-      if (rectsOverlap(bodyRect, level.exit)) {
+      // Exit sanctuary vessel — unlocks once all yellow shards are collected
+      if (
+        rectsOverlap(bodyRect, level.exit) &&
+        level.collectedCount >= level.totalSpores
+      ) {
         this.events.emit('level:completed', {
           levelId: level.def.id,
           time: this.runTime,
