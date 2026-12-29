@@ -183,11 +183,21 @@ export class RendererSystem {
     const glowX = this.width * 0.52 - camera.renderX * 0.06;
     const glowY = this.height * 0.36;
     const halo = ctx.createRadialGradient(glowX, glowY, 20, glowX, glowY, this.width * 0.55);
-    halo.addColorStop(0, 'rgba(45, 212, 191, 0.11)');
-    halo.addColorStop(0.45, 'rgba(13, 148, 136, 0.05)');
+    halo.addColorStop(0, 'rgba(45, 212, 191, 0.12)');
+    halo.addColorStop(0.45, 'rgba(13, 148, 136, 0.055)');
     halo.addColorStop(1, 'rgba(0, 0, 0, 0)');
     ctx.fillStyle = halo;
     ctx.fillRect(0, 0, this.width, this.height);
+
+    // Subtle animated distant bronze clockwork gear silhouettes
+    ctx.save();
+    ctx.globalAlpha = 0.08;
+    const gearOffset = -(camera.renderX * 0.08) % 620;
+    for (let x = gearOffset - 310; x < this.width + 620; x += 620) {
+      this.drawMiniGear(ctx, x + 220, this.height * 0.32, 95, 14, time * 0.08);
+      this.drawMiniGear(ctx, x + 345, this.height * 0.22, 62, 10, -time * 0.12);
+    }
+    ctx.restore();
 
     // Far parallax cavern pillars
     ctx.save();
@@ -349,13 +359,154 @@ export class RendererSystem {
       ctx.fill();
     } else if (dec.kind === 'vein') {
       const w = dec.w ?? 180;
-      ctx.strokeStyle = 'rgba(94, 234, 212, 0.24)';
+      const pulse = 0.22 + Math.sin(time * 2.1 + dec.x * 0.02) * 0.08;
+      ctx.strokeStyle = `rgba(94, 234, 212, ${pulse.toFixed(3)})`;
       ctx.lineWidth = 1.8;
       ctx.beginPath();
       ctx.moveTo(dec.x, dec.y + 4);
       ctx.bezierCurveTo(dec.x + w * 0.3, dec.y + 42, dec.x + w * 0.65, dec.y + 18, dec.x + w, dec.y + 62);
       ctx.stroke();
+    } else if (dec.kind === 'gear') {
+      const r = (dec.w ?? 72) * 0.5;
+      const speed = dec.speed ?? 0.25;
+      ctx.save();
+      ctx.globalAlpha = 0.52;
+      this.drawMiniGear(ctx, dec.x, dec.y, r, Math.max(8, Math.round(r / 5.5)), time * speed);
+      ctx.restore();
+    } else if (dec.kind === 'rootCurtain') {
+      const w = dec.w ?? 160;
+      const h = dec.h ?? 180;
+      const count = Math.max(3, Math.floor(w / 28));
+      ctx.save();
+      for (let i = 0; i < count; i++) {
+        const rx = dec.x + (i / (count - 1 || 1)) * w;
+        const rootLen = h * (0.55 + 0.45 * Math.sin(i * 2.3 + dec.x * 0.01) ** 2);
+        const sway = Math.sin(time * 0.9 + i * 1.1 + dec.x * 0.01) * 8;
+        ctx.strokeStyle = 'rgba(18, 48, 56, 0.85)';
+        ctx.lineWidth = 2.8 + (i % 2) * 1.2;
+        ctx.beginPath();
+        ctx.moveTo(rx, dec.y);
+        ctx.quadraticCurveTo(rx + sway * 0.5, dec.y + rootLen * 0.5, rx + sway, dec.y + rootLen);
+        ctx.stroke();
+
+        // Bioluminescent root tip spore
+        ctx.fillStyle = i % 3 === 0 ? 'rgba(245, 185, 113, 0.55)' : 'rgba(94, 234, 212, 0.52)';
+        ctx.beginPath();
+        ctx.arc(rx + sway, dec.y + rootLen, 2.4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    } else if (dec.kind === 'hyphaeWeb') {
+      const w = dec.w ?? 220;
+      const h = dec.h ?? 140;
+      const pulse = 0.16 + Math.sin(time * 1.8 + dec.x * 0.01) * 0.07;
+      ctx.save();
+      ctx.strokeStyle = `rgba(94, 234, 212, ${pulse.toFixed(3)})`;
+      ctx.lineWidth = 1.4;
+      const nodes = [
+        [dec.x, dec.y + h * 0.3],
+        [dec.x + w * 0.28, dec.y + h * 0.12],
+        [dec.x + w * 0.52, dec.y + h * 0.48],
+        [dec.x + w * 0.78, dec.y + h * 0.2],
+        [dec.x + w, dec.y + h * 0.55],
+        [dec.x + w * 0.25, dec.y + h * 0.82],
+        [dec.x + w * 0.7, dec.y + h * 0.85],
+      ];
+      const edges = [
+        [0, 1], [1, 2], [2, 3], [3, 4], [0, 5], [5, 2], [2, 6], [6, 4], [1, 3],
+      ];
+      for (const [a, b] of edges) {
+        const na = nodes[a];
+        const nb = nodes[b];
+        ctx.beginPath();
+        ctx.moveTo(na[0], na[1]);
+        ctx.lineTo(nb[0], nb[1]);
+        ctx.stroke();
+
+        // Traveling energy pulse dot along hyphae strand
+        const t = (time * 0.38 + a * 0.21 + dec.x * 0.002) % 1;
+        const px = na[0] + (nb[0] - na[0]) * t;
+        const py = na[1] + (nb[1] - na[1]) * t;
+        ctx.fillStyle = 'rgba(153, 246, 228, 0.55)';
+        ctx.beginPath();
+        ctx.arc(px, py, 1.8, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    } else if (dec.kind === 'pipe') {
+      const w = dec.w ?? 24;
+      const h = dec.h ?? 220;
+      ctx.save();
+      const pipeGrad = ctx.createLinearGradient(dec.x, dec.y, dec.x + w, dec.y);
+      pipeGrad.addColorStop(0, '#3a2614');
+      pipeGrad.addColorStop(0.45, '#8c6131');
+      pipeGrad.addColorStop(0.75, '#593b1d');
+      pipeGrad.addColorStop(1, '#2a1b0e');
+      ctx.fillStyle = pipeGrad;
+      ctx.fillRect(dec.x, dec.y, w, h);
+
+      // Bronze flange joints
+      ctx.fillStyle = '#c99755';
+      for (let y = dec.y + 40; y < dec.y + h - 20; y += 72) {
+        ctx.fillRect(dec.x - 4, y, w + 8, 8);
+      }
+      ctx.restore();
     }
+    ctx.restore();
+  }
+
+  private drawMiniGear(
+    ctx: CanvasRenderingContext2D,
+    cx: number,
+    cy: number,
+    radius: number,
+    teeth: number,
+    angle: number,
+  ): void {
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(angle);
+    const outerR = radius;
+    const rootR = radius * 0.82;
+    const innerR = radius * 0.5;
+    const step = (Math.PI * 2) / teeth;
+
+    ctx.beginPath();
+    for (let i = 0; i < teeth; i++) {
+      const a0 = i * step;
+      const a1 = a0 + step * 0.22;
+      const a2 = a0 + step * 0.36;
+      const a3 = a0 + step * 0.64;
+      const a4 = a0 + step * 0.78;
+      if (i === 0) ctx.moveTo(Math.cos(a0) * rootR, Math.sin(a0) * rootR);
+      else ctx.lineTo(Math.cos(a0) * rootR, Math.sin(a0) * rootR);
+      ctx.lineTo(Math.cos(a1) * rootR, Math.sin(a1) * rootR);
+      ctx.lineTo(Math.cos(a2) * outerR, Math.sin(a2) * outerR);
+      ctx.lineTo(Math.cos(a3) * outerR, Math.sin(a3) * outerR);
+      ctx.lineTo(Math.cos(a4) * rootR, Math.sin(a4) * rootR);
+    }
+    ctx.closePath();
+    ctx.moveTo(innerR, 0);
+    ctx.arc(0, 0, innerR, 0, Math.PI * 2, true);
+    ctx.fillStyle = '#7c5328';
+    ctx.fill('evenodd');
+    ctx.strokeStyle = '#c99755';
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+
+    // Spokes
+    ctx.lineWidth = Math.max(2.5, radius * 0.09);
+    for (let i = 0; i < 4; i++) {
+      const sa = (i * Math.PI) / 2;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(Math.cos(sa) * innerR, Math.sin(sa) * innerR);
+      ctx.stroke();
+    }
+    ctx.fillStyle = '#e0b06d';
+    ctx.beginPath();
+    ctx.arc(0, 0, radius * 0.16, 0, Math.PI * 2);
+    ctx.fill();
     ctx.restore();
   }
 

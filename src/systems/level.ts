@@ -56,12 +56,23 @@ export interface CollectibleDef {
 }
 
 export interface DecorationDef {
-  kind: 'arch' | 'pillar' | 'mushroomCluster' | 'clepsydraColumn' | 'vein' | 'hangingLantern';
+  kind:
+    | 'arch'
+    | 'pillar'
+    | 'mushroomCluster'
+    | 'clepsydraColumn'
+    | 'vein'
+    | 'hangingLantern'
+    | 'gear'
+    | 'rootCurtain'
+    | 'hyphaeWeb'
+    | 'pipe';
   x: number;
   y: number;
   w?: number;
   h?: number;
   scale?: number;
+  speed?: number;
   color?: string;
 }
 
