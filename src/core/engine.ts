@@ -289,7 +289,13 @@ export class GameEngine {
         this.fsm.transition('PLAYING');
       }
     }
-    if (this.input.consumeAction('KeyR') && (this.fsm.state === 'PLAYING' || this.fsm.state === 'GAME_OVER')) {
+    if (
+      this.input.consumeAction('KeyR') &&
+      (this.fsm.state === 'PLAYING' ||
+        this.fsm.state === 'PAUSED' ||
+        this.fsm.state === 'LEVEL_COMPLETE' ||
+        this.fsm.state === 'GAME_OVER')
+    ) {
       this.startLevel(this.levelIndex);
     }
 

@@ -411,7 +411,10 @@ export class PlayerManager {
 
         if (input.moveX !== 0) {
           p.facing = input.moveX > 0 ? 1 : -1;
-          b.vx = moveToward(b.vx, targetVx, accel * dt);
+          // Slightly stronger turn-around deceleration for crisp direction changes
+          const reversing = b.vx !== 0 && Math.sign(input.moveX) !== Math.sign(b.vx);
+          const effectiveAccel = reversing ? Math.max(accel, decel * 1.35) : accel;
+          b.vx = moveToward(b.vx, targetVx, effectiveAccel * dt);
         } else {
           b.vx = moveToward(b.vx, 0, decel * dt);
         }
