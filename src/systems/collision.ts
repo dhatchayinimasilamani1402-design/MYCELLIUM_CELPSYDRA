@@ -171,6 +171,9 @@ export class CollisionSystem {
     for (const s of allSolids) {
       if (!rectsOverlap(body, s)) continue;
 
+      // Ignore seam snags when the body's feet are essentially flush with the solid top
+      if (prevBottom <= s.y + 3 && body.vy >= 0) continue;
+
       const overlapLeft = body.x + body.w - s.x;
       const overlapRight = s.x + s.w - body.x;
 

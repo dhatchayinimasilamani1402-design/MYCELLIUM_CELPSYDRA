@@ -425,7 +425,9 @@ export class PlayerManager {
         if (t.coyote > 0) {
           b.vy = -cfg.jumpVelocity;
           b.onGround = false;
+          b.ridingPlatformId = null;
           t.coyote = 0;
+          t.wallCoyote = 0;
           t.jumpBuffer = 0;
           p.visuals.scaleX = 0.78;
           p.visuals.scaleY = 1.26;
