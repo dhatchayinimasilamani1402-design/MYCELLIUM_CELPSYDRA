@@ -29,7 +29,7 @@ export interface PhysicsConfig {
 export const DEFAULT_PHYSICS_CONFIG: PhysicsConfig = {
   gravity: 1680,
   fallGravityMultiplier: 1.32,
-  lowJumpGravityMultiplier: 1.75,
+  lowJumpGravityMultiplier: 1.18,
   maxFallSpeed: 880,
   wallSlideMaxSpeed: 155,
   timeScale: 1.0,
