@@ -148,7 +148,7 @@ export class HudOverlay {
             <div class="hud-cluster">
               ${playersHtml}
               <div class="hud-pill">
-                <span class="hud-label">Spores</span>
+                <span class="hud-label">Shards</span>
                 <span class="hud-value amber" data-ref="spores">${snap.level.collectedCount} / ${snap.level.totalSpores}</span>
               </div>
             </div>
@@ -232,7 +232,7 @@ export class HudOverlay {
                 <span class="hud-value cyan">${formatTime(snap.runTime)}</span>
               </div>
               <div class="stat-box">
-                <span class="hud-label">Spores</span>
+                <span class="hud-label">Shards</span>
                 <span class="hud-value amber">${snap.level.collectedCount}/${snap.level.totalSpores}</span>
               </div>
               <div class="stat-box">
