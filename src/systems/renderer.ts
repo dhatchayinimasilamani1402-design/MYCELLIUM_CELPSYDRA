@@ -132,16 +132,23 @@ export class RendererSystem {
       }
     }
 
-    // Colour barriers (amber/cyan bronze-framed energy gates)
+    // Colour barriers (timed functional energy gates)
     if (level.world.barriers) {
       for (const bar of level.world.barriers) {
         const pulse = 0.55 + Math.sin(time * 3.5 + bar.x * 0.05) * 0.2;
         ctx.save();
-        ctx.fillStyle = `rgba(245, 185, 113, ${(pulse * 0.55).toFixed(2)})`;
+        if (bar.open) {
+          ctx.fillStyle = 'rgba(94, 234, 212, 0.1)';
+          ctx.strokeStyle = 'rgba(94, 234, 212, 0.45)';
+          ctx.setLineDash([5, 5]);
+        } else {
+          ctx.fillStyle = `rgba(245, 185, 113, ${(pulse * 0.55).toFixed(2)})`;
+          ctx.strokeStyle = '#fbbf24';
+        }
         ctx.fillRect(bar.x, bar.y, bar.w, bar.h);
-        ctx.strokeStyle = '#fbbf24';
         ctx.lineWidth = 2;
         ctx.strokeRect(bar.x, bar.y, bar.w, bar.h);
+        ctx.setLineDash([]);
         ctx.fillStyle = '#c99755';
         ctx.fillRect(bar.x - 3, bar.y, bar.w + 6, 8);
         ctx.fillRect(bar.x - 3, bar.y + bar.h - 8, bar.w + 6, 8);

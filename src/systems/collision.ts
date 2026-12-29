@@ -18,6 +18,9 @@ export interface BarrierCollider extends Rect {
   id: string;
   kind: 'barrier';
   surface: SurfaceType;
+  open: boolean;
+  togglePeriod: number;
+  timer: number;
 }
 
 export interface SolidCollider extends Rect {
@@ -159,6 +162,7 @@ export class CollisionSystem {
     }
     if (world.barriers) {
       for (const bar of world.barriers) {
+        if (bar.open) continue;
         allSolids.push({
           id: bar.id,
           x: bar.x,

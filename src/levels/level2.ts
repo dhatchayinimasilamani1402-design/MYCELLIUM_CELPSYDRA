@@ -47,7 +47,7 @@ export const level2: LevelDefinition = {
     { id: 'l2-step-back', x: 1030, y: 690, w: 90, h: 16, surface: 'brass' },
   ],
   movingPlatforms: [
-    // Vertical elevator lift
+    // Vertical elevator lift (independent phase & speed)
     {
       id: 'l2-lift',
       x: 470,
@@ -58,10 +58,11 @@ export const level2: LevelDefinition = {
       oneWay: true,
       deltaX: 0,
       deltaY: -180,
-      speed: 0.48,
-      pauseDuration: 0.55,
+      speed: 0.54,
+      initialProgress: 0.3,
+      pauseDuration: 0.45,
     },
-    // Horizontal shuttle platform
+    // Horizontal shuttle platform (independent rhythm)
     {
       id: 'l2-shuttle',
       x: 710,
@@ -72,8 +73,9 @@ export const level2: LevelDefinition = {
       oneWay: false,
       deltaX: 250,
       deltaY: 0,
-      speed: 0.46,
-      pauseDuration: 0.45,
+      speed: 0.42,
+      initialProgress: 0.65,
+      pauseDuration: 0.65,
     },
   ],
   bouncePads: [
@@ -90,8 +92,8 @@ export const level2: LevelDefinition = {
     { id: 'l2-wheel-3', x: 1030, y: 310, r: 28, speed: 2.0, damage: 1 },
   ],
   barriers: [
-    { id: 'l2-barrier-1', x: 80, y: 270, w: 18, h: 90, surface: 'brass' },
-    { id: 'l2-barrier-2', x: 1520, y: 242, w: 18, h: 78, surface: 'brass' },
+    { id: 'l2-barrier-1', x: 80, y: 270, w: 18, h: 90, surface: 'brass', togglePeriod: 3.0, initialOffset: 0 },
+    { id: 'l2-barrier-2', x: 1520, y: 242, w: 18, h: 78, surface: 'brass', togglePeriod: 2.6, initialOffset: 1.2 },
   ],
   checkpoints: [
     { id: 'l2-cp', x: 810, y: 540, label: 'Clockwork Bridge' },

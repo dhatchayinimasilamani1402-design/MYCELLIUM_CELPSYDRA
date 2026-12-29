@@ -97,6 +97,8 @@ export interface BarrierDef extends Rect {
   id?: string;
   surface?: SurfaceType;
   color?: string;
+  togglePeriod?: number;
+  initialOffset?: number;
 }
 
 export interface WaterVesselDef {
@@ -259,6 +261,9 @@ export function buildLevelInstance(def: LevelDefinition): LevelInstance {
     w: b.w,
     h: b.h,
     surface: b.surface ?? 'brass',
+    open: false,
+    togglePeriod: b.togglePeriod ?? 0,
+    timer: b.initialOffset ?? 0,
   }));
 
   const checkpoints: CheckpointState[] = def.checkpoints.map((cp) => ({
@@ -346,6 +351,15 @@ export function updateLevelDynamics(level: LevelInstance, dt: number): void {
   if (level.world.wheels) {
     for (const w of level.world.wheels) {
       w.angle += w.speed * dt;
+    }
+  }
+
+  // Cycle timed functional barriers
+  if (level.world.barriers) {
+    for (const bar of level.world.barriers) {
+      if (bar.togglePeriod <= 0) continue;
+      bar.timer = (bar.timer + dt) % (bar.togglePeriod * 2);
+      bar.open = bar.timer >= bar.togglePeriod;
     }
   }
 }
