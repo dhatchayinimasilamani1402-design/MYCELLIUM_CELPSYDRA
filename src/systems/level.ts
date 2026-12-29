@@ -6,6 +6,7 @@ import type {
   MovingPlatformCollider,
   OneWayCollider,
   SolidCollider,
+  WheelCollider,
 } from './collision';
 import type { SurfaceType } from './physics';
 
@@ -82,10 +83,27 @@ export interface WorldHintDef {
   text: string;
 }
 
+export interface WheelDef {
+  id?: string;
+  x: number;
+  y: number;
+  r: number;
+  speed?: number;
+  damage?: number;
+}
+
+export interface WaterVesselDef {
+  x: number;
+  y: number;
+  w?: number;
+  h?: number;
+}
+
 export interface LevelDefinition {
   id: string;
   name: string;
   subtitle: string;
+  difficulty?: 'Easy' | 'Medium' | 'Hard';
   bounds: Rect;
   targetTime: number;
   spawnPoints: Vec2[];
@@ -94,6 +112,8 @@ export interface LevelDefinition {
   movingPlatforms: MovingPlatformDef[];
   bouncePads: BouncePadDef[];
   hazards: HazardDef[];
+  wheels?: WheelDef[];
+  waterVessel?: WaterVesselDef;
   checkpoints: CheckpointDef[];
   collectibles: CollectibleDef[];
   exit: Rect;
@@ -212,6 +232,17 @@ export function buildLevelInstance(def: LevelDefinition): LevelInstance {
     damage: h.damage ?? 1,
   }));
 
+  const wheels: WheelCollider[] = (def.wheels ?? []).map((w, i) => ({
+    id: w.id ?? `wheel-${i}`,
+    kind: 'wheel',
+    x: w.x,
+    y: w.y,
+    r: w.r,
+    speed: w.speed ?? 1.4,
+    angle: i * 0.7,
+    damage: w.damage ?? 1,
+  }));
+
   const checkpoints: CheckpointState[] = def.checkpoints.map((cp) => ({
     id: cp.id,
     x: cp.x - 18,
@@ -241,6 +272,7 @@ export function buildLevelInstance(def: LevelDefinition): LevelInstance {
       movingPlatforms,
       bouncePads,
       hazards,
+      wheels,
     },
     checkpoints,
     collectibles,
@@ -288,6 +320,13 @@ export function updateLevelDynamics(level: LevelInstance, dt: number): void {
   for (const pad of level.world.bouncePads) {
     if (pad.compressed > 0) {
       pad.compressed = Math.max(0, pad.compressed - dt * 5.2);
+    }
+  }
+
+  // Rotate bronze wheel obstacles
+  if (level.world.wheels) {
+    for (const w of level.world.wheels) {
+      w.angle += w.speed * dt;
     }
   }
 }

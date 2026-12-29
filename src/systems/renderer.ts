@@ -125,6 +125,18 @@ export class RendererSystem {
       this.drawHazard(ctx, h, time);
     }
 
+    // Rotating bronze wheel obstacles
+    if (level.world.wheels) {
+      for (const w of level.world.wheels) {
+        this.drawWheelObstacle(ctx, w);
+      }
+    }
+
+    // Water vessel landmark
+    if (level.def.waterVessel) {
+      this.drawWaterVessel(ctx, level.def.waterVessel, time);
+    }
+
     // Checkpoints (clepsydra shrines)
     for (const cp of level.checkpoints) {
       this.drawCheckpoint(ctx, cp, time);
@@ -865,10 +877,20 @@ export class RendererSystem {
     const ratio = total > 0 ? collected / total : 1;
 
     ctx.save();
-    // Large sanctuary beacon aura
+    // Large sanctuary beacon aura — shifts color as yellow shards are collected!
+    // 0% -> crimson/amber, 50% -> golden, 100% -> radiant emerald-cyan
+    const gateRgb =
+      ratio >= 1
+        ? '52, 211, 153'
+        : ratio >= 0.5
+          ? '251, 191, 36'
+          : '248, 113, 113';
+    const gateHex =
+      ratio >= 1 ? '#6ee7b7' : ratio >= 0.5 ? '#fde047' : '#fca5a5';
+
     const halo = ctx.createRadialGradient(cx, cy, 10, cx, cy, 98);
-    halo.addColorStop(0, 'rgba(94, 234, 212, 0.36)');
-    halo.addColorStop(0.55, 'rgba(245, 185, 113, 0.14)');
+    halo.addColorStop(0, `rgba(${gateRgb}, 0.42)`);
+    halo.addColorStop(0.55, `rgba(${gateRgb}, 0.16)`);
     halo.addColorStop(1, 'rgba(0, 0, 0, 0)');
     ctx.fillStyle = halo;
     ctx.beginPath();
@@ -893,23 +915,94 @@ export class RendererSystem {
     ctx.closePath();
 
     const pGrad = ctx.createLinearGradient(cx, exit.y + 10, cx, exit.y + exit.h - 10);
-    pGrad.addColorStop(0, `rgba(153, 246, 228, ${(0.35 + ratio * 0.4).toFixed(2)})`);
-    pGrad.addColorStop(0.5, 'rgba(45, 212, 191, 0.25)');
-    pGrad.addColorStop(1, 'rgba(245, 185, 113, 0.65)');
+    pGrad.addColorStop(0, `rgba(${gateRgb}, ${(0.42 + ratio * 0.42).toFixed(2)})`);
+    pGrad.addColorStop(0.5, `rgba(${gateRgb}, 0.28)`);
+    pGrad.addColorStop(1, `rgba(${gateRgb}, 0.68)`);
     ctx.fillStyle = pGrad;
     ctx.fill();
-    ctx.strokeStyle = '#99f6e4';
-    ctx.lineWidth = 1.6;
+    ctx.strokeStyle = gateHex;
+    ctx.lineWidth = 1.8;
     ctx.stroke();
 
     // Rotating inner rune ring
     ctx.save();
     ctx.translate(cx, cy);
-    ctx.rotate(time * 0.85);
-    ctx.strokeStyle = 'rgba(253, 230, 138, 0.65)';
-    ctx.lineWidth = 1.5;
+    ctx.rotate(time * (0.7 + ratio * 0.9));
+    ctx.strokeStyle = gateHex;
+    ctx.lineWidth = 1.6;
     ctx.strokeRect(-10, -10, 20, 20);
     ctx.restore();
+
+    ctx.restore();
+  }
+
+  private drawWheelObstacle(
+    ctx: CanvasRenderingContext2D,
+    w: { x: number; y: number; r: number; angle: number },
+  ): void {
+    ctx.save();
+    // Subtle warning halo
+    const halo = ctx.createRadialGradient(w.x, w.y, w.r * 0.4, w.x, w.y, w.r * 1.45);
+    halo.addColorStop(0, 'rgba(201, 147, 75, 0.3)');
+    halo.addColorStop(1, 'rgba(251, 113, 133, 0)');
+    ctx.fillStyle = halo;
+    ctx.beginPath();
+    ctx.arc(w.x, w.y, w.r * 1.45, 0, Math.PI * 2);
+    ctx.fill();
+
+    this.drawMiniGear(ctx, w.x, w.y, w.r, 10, w.angle);
+    ctx.restore();
+  }
+
+  private drawWaterVessel(
+    ctx: CanvasRenderingContext2D,
+    v: { x: number; y: number; w?: number; h?: number },
+    time: number,
+  ): void {
+    const w = v.w ?? 64;
+    const h = v.h ?? 78;
+    const cx = v.x + w * 0.5;
+    const baseY = v.y + h;
+
+    ctx.save();
+    const aura = ctx.createRadialGradient(cx, v.y + h * 0.45, 6, cx, v.y + h * 0.45, 68);
+    aura.addColorStop(0, 'rgba(56, 189, 248, 0.36)');
+    aura.addColorStop(1, 'rgba(56, 189, 248, 0)');
+    ctx.fillStyle = aura;
+    ctx.beginPath();
+    ctx.arc(cx, v.y + h * 0.45, 68, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Bronze pedestal
+    ctx.fillStyle = '#5a4326';
+    ctx.fillRect(cx - w * 0.36, baseY - 12, w * 0.72, 12);
+    ctx.strokeStyle = '#c99755';
+    ctx.lineWidth = 2;
+
+    // Glass vessel bowl
+    ctx.beginPath();
+    ctx.moveTo(cx - w * 0.42, v.y + 12);
+    ctx.quadraticCurveTo(cx - w * 0.52, v.y + h * 0.65, cx - w * 0.28, baseY - 12);
+    ctx.lineTo(cx + w * 0.28, baseY - 12);
+    ctx.quadraticCurveTo(cx + w * 0.52, v.y + h * 0.65, cx + w * 0.42, v.y + 12);
+    ctx.closePath();
+
+    const waterGrad = ctx.createLinearGradient(cx, v.y + 16, cx, baseY - 12);
+    waterGrad.addColorStop(0, 'rgba(186, 230, 253, 0.55)');
+    waterGrad.addColorStop(0.4, 'rgba(56, 189, 248, 0.62)');
+    waterGrad.addColorStop(1, 'rgba(2, 132, 199, 0.78)');
+    ctx.fillStyle = waterGrad;
+    ctx.fill();
+    ctx.stroke();
+
+    // Rippling water surface glint
+    const ripple = Math.sin(time * 3.2) * 2.5;
+    ctx.strokeStyle = '#e0f2fe';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(cx - w * 0.34, v.y + 20 + ripple);
+    ctx.quadraticCurveTo(cx, v.y + 16 - ripple, cx + w * 0.34, v.y + 20 + ripple);
+    ctx.stroke();
 
     ctx.restore();
   }
@@ -923,24 +1016,32 @@ export class RendererSystem {
 
     ctx.save();
     const halo = ctx.createRadialGradient(c.x, bobY, 2, c.x, bobY, 28);
-    halo.addColorStop(0, 'rgba(253, 230, 138, 0.55)');
-    halo.addColorStop(0.5, 'rgba(94, 234, 212, 0.22)');
+    halo.addColorStop(0, 'rgba(250, 204, 21, 0.6)');
+    halo.addColorStop(0.5, 'rgba(253, 224, 71, 0.22)');
     halo.addColorStop(1, 'rgba(0, 0, 0, 0)');
     ctx.fillStyle = halo;
     ctx.beginPath();
     ctx.arc(c.x, bobY, 28, 0, Math.PI * 2);
     ctx.fill();
 
-    // Outer spore shell
-    ctx.fillStyle = '#5eead4';
+    // Faceted yellow shard crystal
+    ctx.fillStyle = '#facc15';
     ctx.beginPath();
-    ctx.arc(c.x, bobY, 8.5, 0, Math.PI * 2);
+    ctx.moveTo(c.x, bobY - 12);
+    ctx.lineTo(c.x + 8, bobY);
+    ctx.lineTo(c.x, bobY + 12);
+    ctx.lineTo(c.x - 8, bobY);
+    ctx.closePath();
     ctx.fill();
 
-    // Inner amber core
-    ctx.fillStyle = '#fef3c7';
+    // Bright inner shard highlight
+    ctx.fillStyle = '#fef9c3';
     ctx.beginPath();
-    ctx.arc(c.x, bobY, 4.2, 0, Math.PI * 2);
+    ctx.moveTo(c.x, bobY - 7);
+    ctx.lineTo(c.x + 3.5, bobY);
+    ctx.lineTo(c.x, bobY + 6);
+    ctx.lineTo(c.x - 3.5, bobY);
+    ctx.closePath();
     ctx.fill();
     ctx.restore();
   }
