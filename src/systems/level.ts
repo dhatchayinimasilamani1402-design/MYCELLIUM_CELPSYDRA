@@ -1,5 +1,6 @@
 import { easeInOutSine, type Rect, type Vec2 } from '../core/math';
 import type {
+  BarrierCollider,
   BouncePadCollider,
   CollisionWorld,
   HazardCollider,
@@ -92,6 +93,12 @@ export interface WheelDef {
   damage?: number;
 }
 
+export interface BarrierDef extends Rect {
+  id?: string;
+  surface?: SurfaceType;
+  color?: string;
+}
+
 export interface WaterVesselDef {
   x: number;
   y: number;
@@ -113,6 +120,7 @@ export interface LevelDefinition {
   bouncePads: BouncePadDef[];
   hazards: HazardDef[];
   wheels?: WheelDef[];
+  barriers?: BarrierDef[];
   waterVessel?: WaterVesselDef;
   checkpoints: CheckpointDef[];
   collectibles: CollectibleDef[];
@@ -243,6 +251,16 @@ export function buildLevelInstance(def: LevelDefinition): LevelInstance {
     damage: w.damage ?? 1,
   }));
 
+  const barriers: BarrierCollider[] = (def.barriers ?? []).map((b, i) => ({
+    id: b.id ?? `barrier-${i}`,
+    kind: 'barrier',
+    x: b.x,
+    y: b.y,
+    w: b.w,
+    h: b.h,
+    surface: b.surface ?? 'brass',
+  }));
+
   const checkpoints: CheckpointState[] = def.checkpoints.map((cp) => ({
     id: cp.id,
     x: cp.x - 18,
@@ -273,6 +291,7 @@ export function buildLevelInstance(def: LevelDefinition): LevelInstance {
       bouncePads,
       hazards,
       wheels,
+      barriers,
     },
     checkpoints,
     collectibles,

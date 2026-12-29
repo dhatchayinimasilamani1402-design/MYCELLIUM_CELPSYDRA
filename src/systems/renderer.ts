@@ -132,6 +132,23 @@ export class RendererSystem {
       }
     }
 
+    // Colour barriers (amber/cyan bronze-framed energy gates)
+    if (level.world.barriers) {
+      for (const bar of level.world.barriers) {
+        const pulse = 0.55 + Math.sin(time * 3.5 + bar.x * 0.05) * 0.2;
+        ctx.save();
+        ctx.fillStyle = `rgba(245, 185, 113, ${(pulse * 0.55).toFixed(2)})`;
+        ctx.fillRect(bar.x, bar.y, bar.w, bar.h);
+        ctx.strokeStyle = '#fbbf24';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(bar.x, bar.y, bar.w, bar.h);
+        ctx.fillStyle = '#c99755';
+        ctx.fillRect(bar.x - 3, bar.y, bar.w + 6, 8);
+        ctx.fillRect(bar.x - 3, bar.y + bar.h - 8, bar.w + 6, 8);
+        ctx.restore();
+      }
+    }
+
     // Water vessel landmark — fills up as yellow shards are collected
     if (level.def.waterVessel) {
       const fillRatio =
