@@ -33,6 +33,7 @@ export class GameEngine {
   readonly loop: FixedTimestepLoop;
 
   private levelIndex = 0;
+  private unlockedLevel = 0;
   private level: LevelInstance;
   private totalTime = 0;
   private runTime = 0;
@@ -43,6 +44,17 @@ export class GameEngine {
 
   constructor(canvas: HTMLCanvasElement, uiRoot: HTMLElement) {
     this.renderer = new RendererSystem(canvas);
+    try {
+      const saved = localStorage.getItem('mc_unlocked_level');
+      if (saved !== null) {
+        const parsed = parseInt(saved, 10);
+        if (!Number.isNaN(parsed)) {
+          this.unlockedLevel = Math.max(0, Math.min(LEVELS.length - 1, parsed));
+        }
+      }
+    } catch {
+      // Ignore storage access errors
+    }
     this.level = buildLevelInstance(LEVELS[this.levelIndex]);
 
     this.hud = new HudOverlay(uiRoot, {
@@ -68,6 +80,7 @@ export class GameEngine {
         this.startLevel(next);
       },
       onSelectLevel: (idx) => {
+        if (idx > this.unlockedLevel) return;
         this.levelIndex = Math.max(0, Math.min(LEVELS.length - 1, idx));
         this.loadLevel(this.levelIndex);
         this.syncHud();
@@ -261,6 +274,14 @@ export class GameEngine {
     });
 
     this.events.on('level:completed', () => {
+      if (this.levelIndex + 1 > this.unlockedLevel) {
+        this.unlockedLevel = Math.min(LEVELS.length - 1, this.levelIndex + 1);
+        try {
+          localStorage.setItem('mc_unlocked_level', String(this.unlockedLevel));
+        } catch {
+          // Ignore storage access errors
+        }
+      }
       this.audio.playComplete();
       this.camera.shake(4);
       this.syncHud();
@@ -427,6 +448,7 @@ export class GameEngine {
       level: this.level,
       levelIndex: this.levelIndex,
       levelCount: LEVELS.length,
+      unlockedLevel: this.unlockedLevel,
       players: this.players.players,
       playerCount: this.players.count,
       debug: this.debug,

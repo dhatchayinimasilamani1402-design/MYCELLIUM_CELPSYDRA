@@ -39,11 +39,11 @@ export const level3: LevelDefinition = {
     { id: 'l3-wall-l', x: -32, y: 0, w: 48, h: 900, surface: 'stone' },
   ],
   oneWayPlatforms: [
-    // Elevated narrow routes reachable via spring pads
-    { id: 'l3-elev-1', x: 640, y: 420, w: 110, h: 16, surface: 'moss' },
-    { id: 'l3-elev-2', x: 1160, y: 380, w: 115, h: 16, surface: 'brass' },
-    { id: 'l3-elev-3', x: 1670, y: 400, w: 105, h: 16, surface: 'moss' },
-    { id: 'l3-step', x: 310, y: 620, w: 92, h: 16, surface: 'moss' },
+    // Elevated narrow routes comfortably reachable via spring pads
+    { id: 'l3-elev-1', x: 640, y: 460, w: 120, h: 16, surface: 'moss' },
+    { id: 'l3-elev-2', x: 1150, y: 430, w: 125, h: 16, surface: 'brass' },
+    { id: 'l3-elev-3', x: 1660, y: 445, w: 120, h: 16, surface: 'moss' },
+    { id: 'l3-step', x: 310, y: 620, w: 100, h: 16, surface: 'moss' },
   ],
   movingPlatforms: [
     // Vertical moving lift 1
@@ -77,9 +77,9 @@ export const level3: LevelDefinition = {
     },
   ],
   bouncePads: [
-    { id: 'l3-spring-1', x: 532, y: 632, w: 72, h: 18, power: 860 },
-    { id: 'l3-spring-2', x: 979, y: 582, w: 72, h: 18, power: 865 },
-    { id: 'l3-spring-3', x: 1478, y: 602, w: 72, h: 18, power: 860 },
+    { id: 'l3-spring-1', x: 532, y: 632, w: 72, h: 18, power: 920 },
+    { id: 'l3-spring-2', x: 979, y: 582, w: 72, h: 18, power: 920 },
+    { id: 'l3-spring-3', x: 1478, y: 602, w: 72, h: 18, power: 920 },
   ],
   hazards: [
     { id: 'l3-acid-1', x: 420, y: 790, w: 100, h: 30, hazardKind: 'acid', damage: 1 },
@@ -96,10 +96,10 @@ export const level3: LevelDefinition = {
     { id: 'l3-cp-mid', x: 1015, y: 600, label: 'Emerald Pillar' },
   ],
   collectibles: [
-    { id: 'l3-s1', x: 356, y: 575 },
-    { id: 'l3-s2', x: 695, y: 375 },
-    { id: 'l3-s3', x: 1218, y: 335 },
-    { id: 'l3-s4', x: 1722, y: 355 },
+    { id: 'l3-s1', x: 360, y: 575 },
+    { id: 'l3-s2', x: 700, y: 415 },
+    { id: 'l3-s3', x: 1212, y: 385 },
+    { id: 'l3-s4', x: 1720, y: 400 },
     { id: 'l3-s5', x: 2110, y: 505 },
   ],
   exit: { x: 2295, y: 470, w: 64, h: 90 },

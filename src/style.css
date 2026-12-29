@@ -612,6 +612,17 @@ body,
   box-shadow: 0 0 22px rgba(94, 234, 212, 0.22);
 }
 
+.level-card.locked {
+  opacity: 0.45;
+  cursor: not-allowed;
+  border-color: rgba(148, 163, 184, 0.22);
+}
+
+.level-card.locked:hover {
+  transform: none;
+  border-color: rgba(148, 163, 184, 0.22);
+}
+
 .level-card-top {
   display: flex;
   justify-content: space-between;

@@ -11,6 +11,7 @@ export interface UISnapshot {
   level: LevelInstance;
   levelIndex: number;
   levelCount: number;
+  unlockedLevel: number;
   players: PlayerEntity[];
   playerCount: number;
   debug: boolean;
@@ -74,6 +75,7 @@ export class HudOverlay {
       snap.state,
       snap.state === 'TITLE' ? this.menuPanel : '',
       snap.level.def.id,
+      snap.unlockedLevel,
       snap.playerCount,
       snap.players.map((p) => `${p.health}/${p.maxHealth}`).join(','),
       snap.debug ? 1 : 0,
@@ -284,18 +286,26 @@ export class HudOverlay {
     const soundLabel = snap.muted ? 'Sound: Off' : `Sound: ${Math.round(snap.volume * 100)}%`;
 
     if (this.menuPanel === 'levels') {
-      const cardsHtml = LEVELS.map(
-        (lvl, idx) => `
-          <button class="level-card ${idx === snap.levelIndex ? 'selected' : ''}" data-level="${idx}">
+      const cardsHtml = LEVELS.map((lvl, idx) => {
+        const locked = idx > snap.unlockedLevel;
+        const badge = locked
+          ? 'Locked'
+          : `${lvl.collectibles.length} Shards · ${lvl.targetTime}s`;
+        return `
+          <button
+            class="level-card ${idx === snap.levelIndex ? 'selected' : ''} ${locked ? 'locked' : ''}"
+            data-level="${idx}"
+            ${locked ? 'disabled' : ''}
+          >
             <div class="level-card-top">
               <span class="level-card-num">Chamber ${idx + 1}</span>
-              <span class="level-card-badge">${lvl.collectibles.length} Spores · ${lvl.targetTime}s</span>
+              <span class="level-card-badge">${badge}</span>
             </div>
             <div class="level-card-name">${lvl.name}</div>
-            <div class="level-card-sub">${lvl.subtitle}</div>
+            <div class="level-card-sub">${locked ? `Complete Chamber ${idx} to unlock` : lvl.subtitle}</div>
           </button>
-        `,
-      ).join('');
+        `;
+      }).join('');
 
       this.root.innerHTML = `
         <div class="overlay title-overlay">
@@ -312,6 +322,7 @@ export class HudOverlay {
         </div>
       `;
       LEVELS.forEach((_, idx) => {
+        if (idx > snap.unlockedLevel) return;
         this.bind(`[data-level="${idx}"]`, () => {
           this.actions.onUiClick();
           this.actions.onSelectLevel(idx);
