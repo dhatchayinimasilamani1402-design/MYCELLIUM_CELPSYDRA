@@ -132,23 +132,27 @@ export class RendererSystem {
       }
     }
 
-    // Colour barriers (timed functional energy gates)
+    // Colour barriers (timed functional energy gates: red, amber, cyan)
     if (level.world.barriers) {
       for (const bar of level.world.barriers) {
+        const baseColor = bar.color ?? '#fbbf24';
         const pulse = 0.55 + Math.sin(time * 3.5 + bar.x * 0.05) * 0.2;
         ctx.save();
         if (bar.open) {
-          ctx.fillStyle = 'rgba(94, 234, 212, 0.1)';
-          ctx.strokeStyle = 'rgba(94, 234, 212, 0.45)';
+          ctx.globalAlpha = 0.22;
+          ctx.strokeStyle = baseColor;
           ctx.setLineDash([5, 5]);
         } else {
-          ctx.fillStyle = `rgba(245, 185, 113, ${(pulse * 0.55).toFixed(2)})`;
-          ctx.strokeStyle = '#fbbf24';
+          ctx.globalAlpha = 0.45 + pulse * 0.35;
+          ctx.fillStyle = baseColor;
+          ctx.fillRect(bar.x, bar.y, bar.w, bar.h);
+          ctx.globalAlpha = 1;
+          ctx.strokeStyle = baseColor;
         }
-        ctx.fillRect(bar.x, bar.y, bar.w, bar.h);
         ctx.lineWidth = 2;
         ctx.strokeRect(bar.x, bar.y, bar.w, bar.h);
         ctx.setLineDash([]);
+        ctx.globalAlpha = 1;
         ctx.fillStyle = '#c99755';
         ctx.fillRect(bar.x - 3, bar.y, bar.w + 6, 8);
         ctx.fillRect(bar.x - 3, bar.y + bar.h - 8, bar.w + 6, 8);

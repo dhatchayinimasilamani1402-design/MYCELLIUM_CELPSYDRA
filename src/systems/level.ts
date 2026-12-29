@@ -261,6 +261,7 @@ export function buildLevelInstance(def: LevelDefinition): LevelInstance {
     w: b.w,
     h: b.h,
     surface: b.surface ?? 'brass',
+    color: b.color,
     open: false,
     togglePeriod: b.togglePeriod ?? 0,
     timer: b.initialOffset ?? 0,

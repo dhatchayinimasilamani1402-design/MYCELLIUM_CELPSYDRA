@@ -18,6 +18,7 @@ export interface BarrierCollider extends Rect {
   id: string;
   kind: 'barrier';
   surface: SurfaceType;
+  color?: string;
   open: boolean;
   togglePeriod: number;
   timer: number;
