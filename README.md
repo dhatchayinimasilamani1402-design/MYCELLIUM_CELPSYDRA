@@ -14,6 +14,7 @@ A subterranean bioluminescent 2D puzzle-platformer built with **TypeScript**, **
   5. **Isotope Core** (*Hard*) — 7 yellow shards, 4 rotating bronze wheels, dual moving lifts, complex red/amber/cyan gate sequence.
 - **Cycling Colour Gates**: Timed barriers continuously cycle **`RED` (block) → `AMBER` (transition) → `CYAN` (open)**.
 - **Water Vessel & Exit Gate Sync**: Collecting yellow shards raises the vessel fill (`0% → 100%`), updates the HUD gauge, and shifts the exit gate colour (`red` → `gold` → `emerald-cyan` / `OPEN`).
+- **Progressive Level Unlocking**: Only Chamber 1 starts unlocked; completing each chamber automatically unlocks the next (saved in `localStorage`).
 - **Complete UI & Audio**: Main menu with Play, Level Selection, Instructions, and Sound Controls (Mute, Master Volume slider, Test Chime), plus Pause, Restart, Level Complete, Final Victory, and Game Over screens. Zero external assets required.
 
 ## Controls
