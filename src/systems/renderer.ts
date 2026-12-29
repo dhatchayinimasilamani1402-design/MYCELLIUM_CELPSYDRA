@@ -10,7 +10,6 @@ import type {
   SolidCollider,
 } from './collision';
 import type {
-  CheckpointState,
   CollectibleState,
   DecorationDef,
   LevelInstance,
@@ -189,11 +188,6 @@ export class RendererSystem {
       const fillRatio =
         level.totalSpores > 0 ? level.collectedCount / level.totalSpores : 1;
       this.drawWaterVessel(ctx, level.def.waterVessel, time, fillRatio);
-    }
-
-    // Checkpoints (clepsydra shrines)
-    for (const cp of level.checkpoints) {
-      this.drawCheckpoint(ctx, cp, time);
     }
 
     // Exit clepsydra sanctuary vessel
@@ -880,50 +874,6 @@ export class RendererSystem {
         ctx.fill();
       }
     }
-    ctx.restore();
-  }
-
-  private drawCheckpoint(
-    ctx: CanvasRenderingContext2D,
-    cp: CheckpointState,
-    time: number,
-  ): void {
-    const cx = cp.x + cp.w * 0.5;
-    const baseY = cp.y + cp.h;
-    const glowColor = cp.activated ? '94, 234, 212' : '148, 163, 184';
-
-    ctx.save();
-    if (cp.activated) {
-      const halo = ctx.createRadialGradient(cx, cp.y + 20, 4, cx, cp.y + 20, 56);
-      halo.addColorStop(0, `rgba(${glowColor}, 0.42)`);
-      halo.addColorStop(1, `rgba(${glowColor}, 0)`);
-      ctx.fillStyle = halo;
-      ctx.beginPath();
-      ctx.arc(cx, cp.y + 20, 56, 0, Math.PI * 2);
-      ctx.fill();
-    }
-
-    // Brass pedestal
-    ctx.fillStyle = '#5a4326';
-    ctx.fillRect(cx - 12, baseY - 12, 24, 12);
-    ctx.fillStyle = '#c99755';
-    ctx.fillRect(cx - 3, cp.y + 18, 6, cp.h - 30);
-
-    // Floating crystal lantern
-    const floatY = cp.y + 16 + Math.sin(time * 3.1) * 3;
-    ctx.fillStyle = cp.activated ? '#99f6e4' : '#64748b';
-    ctx.beginPath();
-    ctx.moveTo(cx, floatY - 12);
-    ctx.lineTo(cx + 9, floatY);
-    ctx.lineTo(cx, floatY + 12);
-    ctx.lineTo(cx - 9, floatY);
-    ctx.closePath();
-    ctx.fill();
-
-    ctx.strokeStyle = '#c99755';
-    ctx.lineWidth = 1.5;
-    ctx.stroke();
-
     ctx.restore();
   }
 

@@ -571,8 +571,9 @@ export class PlayerManager {
   }
 
   respawnAtCheckpoint(p: PlayerEntity): void {
-    p.body.x = p.checkpoint.x;
-    p.body.y = p.checkpoint.y - p.body.h;
+    // Checkpoints removed: always respawn at chamber start
+    p.body.x = p.spawnPoint.x;
+    p.body.y = p.spawnPoint.y - p.body.h;
     p.body.prevX = p.body.x;
     p.body.prevY = p.body.y;
     p.body.vx = 0;

@@ -381,21 +381,6 @@ export class GameEngine {
         }
       }
 
-      // Checkpoints
-      for (const cp of level.checkpoints) {
-        if (cp.activated) continue;
-        if (rectsOverlap(bodyRect, cp)) {
-          cp.activated = true;
-          this.players.setGlobalCheckpoint({ x: cp.x + cp.w * 0.5 - p.body.w * 0.5, y: cp.y + cp.h });
-          this.events.emit('checkpoint:activated', {
-            checkpointId: cp.id,
-            x: cp.x + cp.w * 0.5,
-            y: cp.y + 18,
-            label: cp.label,
-          });
-        }
-      }
-
       // Exit sanctuary vessel — unlocks once all yellow shards are collected
       if (
         rectsOverlap(bodyRect, level.exit) &&

@@ -220,12 +220,17 @@ export class HudOverlay {
 
     if (snap.state === 'LEVEL_COMPLETE') {
       const hasNext = snap.levelIndex + 1 < snap.levelCount;
+      const eyebrow = hasNext ? 'Chamber Complete' : 'All Chambers Cleared';
+      const title = hasNext ? snap.level.def.name : 'Final Victory!';
+      const sub = hasNext
+        ? snap.level.def.subtitle
+        : 'You mastered the Mycelium Clepsydra and restored all five vessels.';
       this.root.innerHTML = `
         <div class="overlay">
           <div class="panel bronze-panel">
-            <div class="panel-eyebrow">Vessel Attuned</div>
-            <h2 class="panel-title">${snap.level.def.name}</h2>
-            <p class="panel-subtitle">${snap.level.def.subtitle}</p>
+            <div class="panel-eyebrow">${eyebrow}</div>
+            <h2 class="panel-title">${title}</h2>
+            <p class="panel-subtitle">${sub}</p>
             <div class="stat-grid">
               <div class="stat-box">
                 <span class="hud-label">Time</span>
@@ -244,7 +249,7 @@ export class HudOverlay {
               <button class="btn-primary" data-action="next">${hasNext ? 'Next Chamber' : 'Play Again'}</button>
               <div class="btn-row">
                 <button class="btn-secondary" data-action="restart">Replay</button>
-                <button class="btn-secondary" data-action="title">Title</button>
+                <button class="btn-secondary" data-action="title">Level Select</button>
               </div>
             </div>
           </div>
