@@ -953,12 +953,10 @@ export class RendererSystem {
   ): void {
     if (p.state === 'dead') return;
 
-    // Blink during invulnerability frames
+    ctx.save();
+    // Soft blink during invulnerability frames
     if (p.timers.invuln > 0 && Math.floor(time * 18) % 2 === 0) {
-      ctx.save();
       ctx.globalAlpha = 0.45;
-    } else {
-      ctx.save();
     }
 
     const pos = getInterpolatedPos(p.body, alpha);
@@ -967,85 +965,218 @@ export class RendererSystem {
     const footX = pos.x + w * 0.5;
     const footY = pos.y + h;
 
-    // Trailing hyphae scarf (world space)
+    // 1. Trailing liquid wisp (subtle droplet ribbon)
     const pts = p.visuals.scarfPoints;
-    ctx.strokeStyle = p.palette.scarf;
-    ctx.lineWidth = 4;
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
-    ctx.beginPath();
-    ctx.moveTo(pts[0].x, pts[0].y);
-    for (let i = 1; i < pts.length; i++) {
-      ctx.lineTo(pts[i].x, pts[i].y);
+    if (pts.length > 1) {
+      ctx.save();
+      ctx.strokeStyle = p.palette.scarf;
+      ctx.lineCap = 'round';
+      for (let i = 1; i < pts.length; i++) {
+        const t = 1 - i / pts.length;
+        ctx.globalAlpha *= 0.65;
+        ctx.lineWidth = Math.max(1.5, 4.5 * t);
+        ctx.beginPath();
+        ctx.moveTo(pts[i - 1].x, pts[i - 1].y - 6);
+        ctx.lineTo(pts[i].x, pts[i].y - 6);
+        ctx.stroke();
+      }
+      ctx.restore();
     }
-    ctx.stroke();
 
-    // Grounded soft shadow
+    // 2. Grounded contact shadow & landing water ripple ring
     if (p.body.onGround) {
-      ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
+      ctx.fillStyle = 'rgba(2, 12, 24, 0.38)';
       ctx.beginPath();
-      ctx.ellipse(footX, footY + 1, w * 0.55, 4, 0, 0, Math.PI * 2);
+      ctx.ellipse(footX, footY + 1, w * 0.58 * p.visuals.scaleX, 4.2, 0, 0, Math.PI * 2);
       ctx.fill();
+
+      // Subtle expanding ripple when squashing on landing
+      const squashAmount = Math.max(0, p.visuals.scaleX - 1.03);
+      if (squashAmount > 0) {
+        const rippleR = w * (0.72 + squashAmount * 2.1);
+        ctx.strokeStyle = p.palette.cloakTrim;
+        ctx.globalAlpha = Math.min(0.65, squashAmount * 2.2);
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.ellipse(footX, footY, rippleR, 5, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.globalAlpha = p.timers.invuln > 0 && Math.floor(time * 18) % 2 === 0 ? 0.45 : 1;
+      }
     }
 
-    // Apply squash & stretch anchored at feet
-    ctx.translate(footX, footY);
-    ctx.scale(p.visuals.scaleX, p.visuals.scaleY);
+    // 3. Per-state procedural animation transform (smooth & consistent silhouette)
+    let tilt = 0;
+    let bobY = 0;
+    let tipSwayX = 0;
+    let stretchX = p.visuals.scaleX;
+    let stretchY = p.visuals.scaleY;
+    let eyeShiftY = 0;
 
-    // Subtle bioluminescent aura around the fungal wanderer
-    const aura = ctx.createRadialGradient(0, -h * 0.55, 4, 0, -h * 0.55, 46);
+    if (p.state === 'idle') {
+      bobY = Math.sin(time * 3.1 + p.slot * 1.4) * 1.5;
+      tipSwayX = Math.sin(time * 2.1 + p.slot * 1.4) * 2.2;
+      const breathe = Math.sin(time * 3.1 + p.slot * 1.4) * 0.025;
+      stretchX *= 1 - breathe;
+      stretchY *= 1 + breathe;
+    } else if (p.state === 'run') {
+      const speedRatio = Math.min(1, Math.abs(p.body.vx) / 310);
+      tilt = p.facing * 0.16 * speedRatio;
+      bobY = -Math.abs(Math.sin(p.visuals.animPhase)) * 3.5;
+      tipSwayX = -p.facing * (4.5 + speedRatio * 3.5);
+      const bounce = Math.sin(p.visuals.animPhase * 2) * 0.045;
+      stretchX *= 1 + bounce;
+      stretchY *= 1 - bounce;
+    } else if (p.state === 'jump') {
+      tilt = p.facing * 0.06;
+      tipSwayX = -p.facing * 2.2;
+      stretchX *= 0.88;
+      stretchY *= 1.15;
+      eyeShiftY = -1.6;
+    } else if (p.state === 'fall') {
+      tilt = p.facing * 0.05;
+      tipSwayX = -p.body.vx * 0.015;
+      stretchX *= 1.07;
+      stretchY *= 0.96;
+      eyeShiftY = 1.6;
+    } else if (p.state === 'dash') {
+      tilt = p.facing * 0.34;
+      tipSwayX = -p.facing * 9;
+      stretchX *= 1.24;
+      stretchY *= 0.8;
+    } else if (p.state === 'wallSlide') {
+      tilt = p.body.onWallLeft ? -0.1 : 0.1;
+      tipSwayX = p.body.onWallLeft ? 3 : -3;
+      stretchX *= 0.9;
+      stretchY *= 1.1;
+    }
+
+    ctx.translate(footX, footY + bobY);
+    ctx.rotate(tilt);
+    ctx.scale(stretchX, stretchY);
+
+    // 4. Soft bioluminescent aura halo
+    const aura = ctx.createRadialGradient(0, -h * 0.45, 3, 0, -h * 0.45, 44);
     aura.addColorStop(0, p.palette.capGlow);
     aura.addColorStop(1, 'rgba(0, 0, 0, 0)');
     ctx.fillStyle = aura;
     ctx.beginPath();
-    ctx.arc(0, -h * 0.55, 46, 0, Math.PI * 2);
+    ctx.arc(0, -h * 0.45, 44, 0, Math.PI * 2);
     ctx.fill();
 
-    // Animated legs
-    const runSwing = p.state === 'run' ? Math.sin(p.visuals.animPhase) * 5 : 0;
-    ctx.strokeStyle = p.palette.cloakTrim;
-    ctx.lineWidth = 3.5;
+    // 5. Smooth blue teardrop / water-droplet body
+    const topY = -h - 2;
+    const midY = -h * 0.42;
+    const halfW = 15.5;
+
+    const dropGrad = ctx.createRadialGradient(-5, -h * 0.46, 2, 0, -h * 0.38, h * 0.62);
+    if (p.visuals.hitFlash > 0.2) {
+      dropGrad.addColorStop(0, '#ffffff');
+      dropGrad.addColorStop(1, '#fda4af');
+    } else {
+      dropGrad.addColorStop(0, p.palette.core);
+      dropGrad.addColorStop(0.28, p.palette.cap);
+      dropGrad.addColorStop(0.75, p.palette.cloak);
+      dropGrad.addColorStop(1, p.slot === 0 ? '#0369a1' : '#92400e');
+    }
+
     ctx.beginPath();
-    ctx.moveTo(-4, -10);
-    ctx.lineTo(-4 + runSwing, 0);
-    ctx.moveTo(4, -10);
-    ctx.lineTo(4 - runSwing, 0);
+    ctx.moveTo(tipSwayX, topY);
+    ctx.bezierCurveTo(
+      tipSwayX + 5,
+      topY + 12,
+      halfW + 3,
+      midY - 6,
+      halfW,
+      -13,
+    );
+    ctx.bezierCurveTo(halfW - 1, -2, 8, 1, 0, 1);
+    ctx.bezierCurveTo(-8, 1, -halfW + 1, -2, -halfW, -13);
+    ctx.bezierCurveTo(
+      -halfW - 3,
+      midY - 6,
+      tipSwayX - 5,
+      topY + 12,
+      tipSwayX,
+      topY,
+    );
+    ctx.closePath();
+
+    ctx.fillStyle = dropGrad;
+    ctx.fill();
+
+    // Translucent rim outline
+    ctx.strokeStyle = p.palette.cloakTrim;
+    ctx.lineWidth = 1.6;
     ctx.stroke();
 
-    // Cloak body
-    const bob = p.state === 'idle' ? Math.sin(p.visuals.animPhase) * 1.4 : 0;
-    ctx.fillStyle = p.visuals.hitFlash > 0.2 ? '#fff' : p.palette.cloak;
+    // 6. Inner caustic bottom reflection crescent
+    ctx.strokeStyle = 'rgba(224, 242, 254, 0.52)';
+    ctx.lineWidth = 2;
+    ctx.lineCap = 'round';
     ctx.beginPath();
-    ctx.moveTo(-10, -28 + bob);
-    ctx.lineTo(10, -28 + bob);
-    ctx.lineTo(13, -7);
-    ctx.lineTo(-13, -7);
-    ctx.closePath();
-    ctx.fill();
-    ctx.strokeStyle = p.palette.cloakTrim;
-    ctx.lineWidth = 1.4;
+    ctx.arc(0, -13, 10.5, 0.25 * Math.PI, 0.75 * Math.PI);
     ctx.stroke();
 
-    // Glowing fungal cap helmet
-    ctx.fillStyle = p.visuals.hitFlash > 0.2 ? '#fff1f2' : p.palette.cap;
+    // 7. Glossy specular droplet highlight (upper-left curve)
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
     ctx.beginPath();
-    ctx.ellipse(0, -28 + bob, 16, 12, 0, Math.PI, 0, false);
-    ctx.quadraticCurveTo(0, -24 + bob, -16, -28 + bob);
-    ctx.closePath();
+    ctx.ellipse(-5.5, -h * 0.52, 2.7, 6.2, 0.26, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(-4.2, -h * 0.34, 1.5, 0, Math.PI * 2);
     ctx.fill();
 
-    // Bright eye / spore visor indicating facing direction
-    ctx.fillStyle = p.palette.core;
-    ctx.beginPath();
-    ctx.arc(p.facing * 4.5, -21 + bob, 2.4, 0, Math.PI * 2);
-    ctx.fill();
+    // 8. Consistent expressive eyes (with periodic blink in idle)
+    const isBlinking =
+      p.state === 'idle' &&
+      Math.sin(time * 1.45 + p.slot * 2.1) > 0.985;
+    const eyeCenterX = p.facing * 3.8;
+    const eyeY = -16 + eyeShiftY;
+    const eyeColor = p.slot === 0 ? '#082f49' : '#451a03';
 
-    // Tiny player slot tag when > 1 player is present (or always crisp subtle badge)
+    if (isBlinking) {
+      ctx.strokeStyle = eyeColor;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(eyeCenterX - 6.5, eyeY);
+      ctx.lineTo(eyeCenterX - 1.5, eyeY);
+      ctx.moveTo(eyeCenterX + 1.5, eyeY);
+      ctx.lineTo(eyeCenterX + 6.5, eyeY);
+      ctx.stroke();
+    } else {
+      const eyeH = p.state === 'jump' ? 3.8 : p.state === 'hurt' ? 1.8 : 3.2;
+      for (const ox of [-4.2, 4.2]) {
+        ctx.fillStyle = eyeColor;
+        ctx.beginPath();
+        ctx.ellipse(eyeCenterX + ox, eyeY, 2.3, eyeH, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Crisp white catchlight
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(eyeCenterX + ox - 0.7, eyeY - 1.1, 0.9, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    // Subtle tiny falling wind streaks when descending fast
+    if (p.state === 'fall' && p.body.vy > 220) {
+      ctx.strokeStyle = 'rgba(186, 230, 253, 0.42)';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(-17, -20);
+      ctx.lineTo(-17, -34);
+      ctx.moveTo(17, -18);
+      ctx.lineTo(17, -32);
+      ctx.stroke();
+    }
+
+    // Small P2 badge in co-op mode
     if (p.slot > 0) {
       ctx.font = '700 9px ui-monospace, monospace';
       ctx.textAlign = 'center';
       ctx.fillStyle = p.palette.cap;
-      ctx.fillText(p.label, 0, -47 + bob);
+      ctx.fillText(p.label, 0, -h - 10);
     }
 
     ctx.restore();

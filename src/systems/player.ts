@@ -39,21 +39,21 @@ export interface PlayerPalette {
 
 export const PLAYER_PALETTES: PlayerPalette[] = [
   {
-    cap: '#5eead4',
-    capGlow: 'rgba(94, 234, 212, 0.55)',
-    cloak: '#134e4a',
-    cloakTrim: '#99f6e4',
-    core: '#ecfeff',
-    scarf: '#2dd4bf',
+    cap: '#38bdf8',
+    capGlow: 'rgba(56, 189, 248, 0.5)',
+    cloak: '#0284c7',
+    cloakTrim: '#bae6fd',
+    core: '#f0f9ff',
+    scarf: '#7dd3fc',
     label: 'P1',
   },
   {
     cap: '#f5b971',
-    capGlow: 'rgba(245, 185, 113, 0.55)',
-    cloak: '#5c3a1e',
-    cloakTrim: '#fde68a',
+    capGlow: 'rgba(245, 185, 113, 0.5)',
+    cloak: '#d97706',
+    cloakTrim: '#fef3c7',
     core: '#fffbeb',
-    scarf: '#fbbf24',
+    scarf: '#fcd34d',
     label: 'P2',
   },
 ];
